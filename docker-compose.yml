@@ -1,0 +1,44 @@
+version: '3.8'
+services:
+  firestore:
+    build:
+      context: ./backend
+      dockerfile: firestore.Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - FIRESTORE_PROJECT_ID=demo-project
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+      - PROJECT_ID=demo-project
+      - GOOGLE_CLOUD_PROJECT=demo-project
+      - FIRESTORE_EMULATOR_HOST=firestore:8080
+    depends_on:
+      - firestore
+    volumes:
+      - ./backend:/usr/src/app
+      - /usr/src/app/node_modules
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_INVENTORY_URL=http://localhost:8000
+      - CHOKIDAR_USEPOLLING=true
+    stdin_open: true
+    tty: true
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend:/usr/app
+      - /usr/app/node_modules
